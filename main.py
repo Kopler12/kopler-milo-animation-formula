@@ -25,12 +25,31 @@ ENTRY = (
 )
 
 
+def measure_formula(text):
+    # My own pre-flight ruler: count characters the way the gate will,
+    # after a strict UTF-8 round trip, so a stray unencodable glyph or a
+    # silent length creep fails loudly here instead of at submission.
+    encoded = text.encode("utf-8")
+    decoded = encoded.decode("utf-8")
+    if decoded != text:
+        raise ValueError("formula did not survive a UTF-8 round trip")
+    return len(decoded)
+
+
 def main():
-    assert 1 <= len(ENTRY) <= 1000 and ENTRY.strip()
+    size = measure_formula(ENTRY)
+    assert 1 <= size <= 1000 and ENTRY.strip()
     out_dir = "/output"
     os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as fh:
+    target = os.path.join(out_dir, "entry.txt")
+    with open(target, "w", encoding="utf-8") as fh:
         fh.write(ENTRY)
+    # Read the finished file back and demand it matches the in-memory
+    # formula character for character; a partial write is worse than none.
+    with open(target, "r", encoding="utf-8") as fh:
+        on_disk = fh.read()
+    if on_disk != ENTRY:
+        raise IOError("entry.txt on disk differs from the formula")
     print(f"wrote /output/entry.txt ({len(ENTRY)} chars)")
 
 
